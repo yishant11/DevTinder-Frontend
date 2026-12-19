@@ -1,54 +1,33 @@
+import { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import axios from "axios";
 import BASE_URL from "../utils/constants";
-import { useDispatch, useSelector } from "react-redux";
 import { addFeed } from "../utils/feedSlice";
-import { useEffect, useCallback } from "react";
 import UserCard from "./UserCard";
 
 const Feed = () => {
   const feed = useSelector((store) => store.feed);
   const dispatch = useDispatch();
-
-  const getFeed = useCallback(async () => {
-    if (feed) return;
-    try {
-      const res = await axios.get(`${BASE_URL}/user/feed`, {
-        withCredentials: true,
-      });
-      console.log("Feed API response:", res.data.data);
-      dispatch(addFeed(res.data.data));
-    } catch (error) {
-      console.log(error);
-    }
-  }, [feed, dispatch]);
-
-
-
+  const [loadError, setLoadError] = useState(false);
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
-    getFeed();
-  }, [getFeed]);
+    if (feed) return undefined;
+    let active = true;
+    axios.get(`${BASE_URL}/user/feed`, { withCredentials: true })
+      .then((res) => { if (active) { dispatch(addFeed(res.data.data)); setLoadError(false); } })
+      .catch((error) => { console.error("Unable to load discover feed", error); if (active) setLoadError(true); });
+    return () => { active = false; };
+  }, [feed, dispatch, retry]);
 
-  return (
-    <div className="min-h-screen bg-white py-8">
-      <div className="container mx-auto px-4">
-        <h1 className="text-3xl font-bold text-center mb-8 text-gray-800">Discover People</h1>
-        {feed && feed.length > 0 ? (
-          <UserCard 
-            user={feed[0]}
-          />
-        ) : feed ? (
-          <div className="text-center text-gray-600">
-            <p>No more people to discover</p>
-          </div>
-        ) : (
-          <div className="text-center text-gray-600">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
-            <p>Loading people...</p>
-          </div>
-        )}
-      </div>
+  return <section className="feed-layout">
+    <div className="feed-copy">
+      <span className="page-kicker">DEV COMMUNITY · DISCOVER</span>
+      <h1>Meet someone <span>great.</span></h1>
+      <p>Swipe through developers and find your next connection.</p>
     </div>
-  );
+    <div className="discover-wrap">
+      {feed?.length > 0 ? feed.slice(0, 3).map((profile, index) => <UserCard key={profile._id} user={profile} stacked={index > 0} stackDepth={index} />) : feed ? <div className="empty-state soft-panel"><div className="empty-icon">✦</div><h2>You’re all caught up</h2><p>There are no new profiles to discover right now. Check back soon for more thoughtful builders.</p></div> : loadError ? <div className="empty-state soft-panel"><div className="empty-icon">↻</div><h2>Couldn’t load profiles</h2><p>Something interrupted the connection. Give it another try.</p><button className="primary-button" onClick={() => { setLoadError(false); setRetry((count) => count + 1); }}>Try again</button></div> : <div className="empty-state"><div className="spinner" /><p style={{ marginTop: 17 }}>Finding your people…</p></div>}
+    </div>
+  </section>;
 };
-
 export default Feed;

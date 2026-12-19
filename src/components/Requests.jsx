@@ -1,72 +1,34 @@
-import React, { useEffect, useCallback } from "react";
-import BASE_URL from "../utils/constants";
+import { useCallback, useEffect } from "react";
 import axios from "axios";
+import BASE_URL from "../utils/constants";
 import { useDispatch, useSelector } from "react-redux";
 import { addRequest, removeRequestById } from "../utils/requestSlice";
 import UserCard from "./UserCard";
+import toast from "react-hot-toast";
+import { Link } from "react-router-dom";
 
 const Requests = () => {
   const dispatch = useDispatch();
   const requests = useSelector((store) => store.request);
-
-  const reviewRequest = async (status, _id) => {
+  const fetchRequests = useCallback(async () => {
     try {
-      const res = await axios.post(
-        BASE_URL + "/request/review/" + status + "/" + _id,
-        {},
-        {
-          withCredentials: true,
-        },
-      );
-      const reviewRequestData = res.data.data;
-      console.log("Review requests are here:", reviewRequestData);
-      // Remove the reviewed request from the UI
-      dispatch(removeRequestById(_id));
-    } catch (error) {
-      console.log("Error in review request:", error);
-    }
+      const res = await axios.get(`${BASE_URL}/user/requests/received`, { withCredentials: true });
+      dispatch(addRequest(res.data.data));
+    } catch (error) { console.error("Unable to load requests", error); }
+  }, [dispatch]);
+  useEffect(() => { fetchRequests(); }, [fetchRequests]);
+
+  const reviewRequest = async (status, id) => {
+    try {
+      await axios.post(`${BASE_URL}/request/review/${status}/${id}`, {}, { withCredentials: true });
+      dispatch(removeRequestById(id));
+      toast.success(status === "accepted" ? "You’re connected!" : "Request declined");
+    } catch (error) { toast.error(error.response?.data?.message || "Could not update request"); }
   };
 
-  const fetchRequest = useCallback(async () => {
-    const res = await axios.get(BASE_URL + "/user/requests/received", {
-      withCredentials: true,
-    });
-    const requestsData = res.data.data;
-    dispatch(addRequest(requestsData));
-  }, [dispatch]);
-  useEffect(() => {
-    fetchRequest();
-  }, [fetchRequest]);
-
-  if (!requests || requests.length === 0) {
-    return (
-      <div className="p-4">
-        <div className="text-2xl font-bold text-center mb-6">REQUESTS</div>
-        <div className="text-center text-gray-500">No requests found</div>
-      </div>
-    );
-  }
-  return (
-    <div className="p-4">
-      <div className="text-2xl font-bold text-center mb-6">REQUESTS</div>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {requests.map((request) => (
-          <UserCard
-            key={request._id}
-            user={request.fromUserId}
-            actions={
-              <>
-                <div className="mt-4 flex gap-2">
-                  <button className="btn btn-error" onClick={() => reviewRequest("rejected", request._id)}>Reject</button>
-                  <button className="btn btn-primary" onClick={() => reviewRequest("accepted", request._id)}>Accept</button>
-                </div>
-              </>
-            }
-          />
-        ))}
-      </div>
-    </div>
-  );
+  return <section className="page">
+    <div className="page-heading"><div><span className="page-kicker">A new hello</span><h1 className="page-title">Connection requests</h1><p className="page-subtitle">People who’d like to get to know you. Say hello back when it feels right.</p></div>{requests?.length > 0 && <span className="feed-badge">{requests.length} waiting</span>}</div>
+    {requests == null ? <div className="empty-state"><div className="spinner" /></div> : requests.length === 0 ? <div className="empty-state soft-panel"><div className="empty-icon">✉</div><h2>No requests just yet</h2><p>When someone wants to connect, their request will show up here. Your next connection could be just around the corner.</p><Link className="primary-button" to="/feed">Discover people →</Link></div> : <div className="collection-grid">{requests.map((request) => <UserCard key={request._id} user={request.fromUserId} actions={<><button className="secondary-button action-grow" onClick={() => reviewRequest("rejected", request._id)}>Pass</button><button className="primary-button action-grow" onClick={() => reviewRequest("accepted", request._id)}>Accept ✦</button></>} />)}</div>}
+  </section>;
 };
-
 export default Requests;

@@ -20,7 +20,7 @@ function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Body />}>
-            <Route index element={<div>Home</div>} />
+            <Route index element={<Feed />} />
             <Route path="feed" element={<Feed />} />
             <Route path="profile" element={<Profile />} />
             <Route path="connection" element={<Connection />} />
@@ -36,3 +36,4 @@ function App() {
 }
 
 export default App;
+

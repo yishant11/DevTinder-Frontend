@@ -1,2 +1,1 @@
-@plugin "daisyui";
-
+#root{min-height:100vh}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #f1755b66;outline-offset:3px}.toast-root{font-family:'DM Sans',sans-serif}

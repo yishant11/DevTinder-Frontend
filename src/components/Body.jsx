@@ -6,7 +6,7 @@ import BASE_URL from "../utils/constants";
 import { addUser } from "../utils/userSlice";
 import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
-import { useEffect } from "react";
+import { useEffect, useCallback } from "react";
 import { useSelector } from "react-redux";
 
 const Body = () => {
@@ -14,7 +14,7 @@ const Body = () => {
   const navigate = useNavigate();
   const userData = useSelector((store) => store.user);
 
-  const fetchUser = async () => {
+  const fetchUser = useCallback(async () => {
     if (userData) {
       return;
     }
@@ -28,16 +28,16 @@ const Body = () => {
       console.log("Error fetching profile", error);
       navigate("/login");
     }
-  };
+  }, [userData, dispatch, navigate]);
 
   useEffect(() => {
     fetchUser();
-  }, []);
+  }, [fetchUser]);
 
   return (
-    <div className="h-screen flex flex-col">
+    <div className="app-shell">
       <NavBar />
-      <main className="flex-1">
+      <main className="app-main">
         <Outlet />
       </main>
       <Footer />

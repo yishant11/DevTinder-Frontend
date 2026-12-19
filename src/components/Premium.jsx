@@ -54,7 +54,7 @@ const Premium = () => {
   if (user && user.isPremium) {
     const isGold = user.membershipType === "gold";
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 py-12 px-4 flex items-center justify-center">
+      <div className="premium-page member-state">
         <div className="max-w-md w-full text-center">
           <div className="mb-6 flex justify-center">
             <div
@@ -98,7 +98,7 @@ const Premium = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="premium-page">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="text-center mb-16">

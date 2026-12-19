@@ -1,117 +1,46 @@
-import React, { useState } from "react";
-import UserCard from "./UserCard";
+import { useState } from "react";
 import axios from "axios";
-import BASE_URL from "../utils/constants";
 import { useDispatch } from "react-redux";
+import BASE_URL from "../utils/constants";
 import { addUser } from "../utils/userSlice";
 import toast from "react-hot-toast";
+import UserCard from "./UserCard";
 
 const EditProfile = ({ user }) => {
   const [firstName, setFirstName] = useState(user?.firstName || "");
   const [lastName, setLastName] = useState(user?.lastName || "");
   const [age, setAge] = useState(user?.age || "");
+  const [about, setAbout] = useState(user?.about || "");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const dispatch = useDispatch();
-  const [Error, setError] = useState("");
 
-  const handleEditProfile = async () => {
+  const handleEditProfile = async (event) => {
+    event.preventDefault();
+    setBusy(true);
     try {
-      const res = await axios.patch(
-        `${BASE_URL}/profile/edit`,
-        {
-          firstName,
-          lastName,
-          age
-        },
-        {
-          withCredentials: true,
-        },
-      );
+      const res = await axios.patch(`${BASE_URL}/profile/edit`, { firstName, lastName, age, about }, { withCredentials: true });
       dispatch(addUser(res.data));
-      toast.success("Profile updated successfully!");
+      toast.success("Profile updated");
       setError("");
-    } catch (error) {
-      const errorMsg = error.response?.data?.message || "Profile update failed";
-      setError(errorMsg);
-      toast.error(errorMsg);
-    }
+    } catch (err) {
+      const message = err.response?.data?.message || "Profile update failed";
+      setError(message);
+      toast.error(message);
+    } finally { setBusy(false); }
   };
 
-  return (
-    <div className="min-h-screen w-full bg-black py-8">
-      <div className="container mx-auto px-4">
-        <div className="flex flex-col lg:flex-row gap-8 items-start justify-center">
-          {/* Edit Profile Form */}
-          <div className="w-full lg:w-96">
-            <div className="card bg-gray-900 border border-gray-600 shadow-2xl">
-              <div className="card-body">
-                <h2 className="card-title text-center text-3xl font-bold text-white mb-8">
-                  EDIT PROFILE
-                </h2>
-
-                <div className="form-control w-full">
-                  <label className="label">
-                    <span className="label-text font-medium text-gray-300">
-                      First Name
-                    </span>
-                  </label>
-                  <input
-                    type="text"
-                    className="input input-bordered bg-gray-800 border-gray-700 text-white placeholder-gray-500 w-full focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500"
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                  />
-                </div>
-
-                <div className="form-control w-full mt-6">
-                  <label className="label">
-                    <span className="label-text font-medium text-gray-300">
-                      Last Name
-                    </span>
-                  </label>
-                  <input
-                    type="text"
-                    className="input input-bordered bg-gray-800 border-gray-700 text-white placeholder-gray-500 w-full focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500"
-                    value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
-                  />
-                </div>
-
-                <div className="form-control w-full mt-6">
-                  <label className="label">
-                    <span className="label-text font-medium text-gray-300">
-                      Age
-                    </span>
-                  </label>
-                  <input
-                    type="number"
-                    className="input input-bordered bg-gray-800 border-gray-700 text-white placeholder-gray-500 w-full focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500"
-                    value={age}
-                    onChange={(e) => setAge(e.target.value)}
-                  />
-                </div>
-
-                <div className="text-red-500">{Error}</div>
-
-                <div className="card-actions justify-center mt-8">
-                  <button
-                    className="btn bg-linear-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 text-white font-semibold border-none btn-wide shadow-lg hover:shadow-cyan-500/25 transform hover:scale-105 transition-all duration-300"
-                    onClick={handleEditProfile}
-                  >
-                    Save Profile
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* User Card Preview */}
-          <div className="w-full lg:w-96 shrink-0 ">
-            <UserCard user={{ firstName, lastName, age }} hideActions={true} />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+  return <div className="profile-layout">
+    <form className="profile-form soft-panel" onSubmit={handleEditProfile}>
+      <h2>Edit your details</h2><p className="page-subtitle" style={{ fontSize: 14 }}>Let your personality and experience show.</p>
+      <div className="field"><label htmlFor="profile-first">First name</label><input id="profile-first" required value={firstName} onChange={(e) => setFirstName(e.target.value)} /></div>
+      <div className="field"><label htmlFor="profile-last">Last name</label><input id="profile-last" value={lastName} onChange={(e) => setLastName(e.target.value)} /></div>
+      <div className="field"><label htmlFor="profile-age">Age</label><input id="profile-age" type="number" min="18" value={age} onChange={(e) => setAge(e.target.value)} /></div>
+      <div className="field"><label htmlFor="profile-about">A little about you</label><textarea id="profile-about" rows="4" maxLength="300" value={about} onChange={(e) => setAbout(e.target.value)} placeholder="What are you building or curious about?" /><span style={{ color: "var(--muted)", fontSize: 12 }}>{about.length}/300</span></div>
+      {error && <p className="error-text" role="alert">{error}</p>}
+      <button className="primary-button" style={{ width: "100%", marginTop: 24 }} disabled={busy}>{busy ? "Saving…" : "Save changes  →"}</button>
+    </form>
+    <div className="profile-preview"><UserCard user={{ ...user, firstName, lastName, age, about }} hideActions /></div>
+  </div>;
 };
-
 export default EditProfile;
